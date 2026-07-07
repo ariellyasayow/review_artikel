@@ -1,0 +1,33 @@
+{
+  "version": "1.1.0",
+  "aspect_weights": {
+    "lead_paragraph": 0.30,
+    "fact_density": 0.30,
+    "h3_structure": 0.20,
+    "title_consistency": 0.08,
+    "spelling_puebi": 0.07,
+    "journalistic_ethics": 0.05
+  },
+  "limits": {
+    "lead_paragraph": {
+      "min_words": 40,
+      "max_words": 60,
+      "ideal_rationale": "Sesuai panduan Jawa Pos, kalimat pertama harus langsung memuat 5W1H agar AI mudah mengekstrak jawaban."
+    },
+    "title": { "max_words": 9 },
+    "h3_structure": { "applies_when_word_count_gt": 400, "min_h3_count": 2 },
+    "fact_density": { "chunk_size_words": 175 }
+  },
+  "human_in_the_loop": {
+    "attribution_keywords": [
+      "kata", "ujar", "tutur", "ungkap", "jelas", "tegas", "papar", "imbuh", "sebut", "terang", "pungkas", "menurut"
+    ],
+    "verification_message": "Sistem mendeteksi adanya kutipan atau angka statistik. Editor WAJIB melakukan verifikasi manual terhadap kebenaran fakta ini sebelum publikasi."
+  },
+  "verdict_thresholds": [
+    { "min_score": 80, "verdict": "layak_terbit" },
+    { "min_score": 60, "verdict": "revisi_minor" },
+    { "min_score": 40, "verdict": "revisi_mayor" },
+    { "min_score": 0, "verdict": "tolak" }
+  ]
+}
