@@ -71,25 +71,47 @@ Untuk setiap pelanggaran, isi "issues" dengan rekomendasi perbaikan.
 PENTING: Di bagian "revised_text", tulis ulang artikel secara utuh untuk memperbaiki tata bahasa. 
 SYARAT MUTLAK: Kamu WAJIB mempertahankan pemisahan antar paragraf. Gunakan karakter '\\n\\n' untuk memisahkan paragraf. JANGAN pernah menggabungkan seluruh teks menjadi satu paragraf panjang. JANGAN mengubah fakta, angka, dan tahun dari artikel aslinya.
 `.trim();
+function geminiErrorMessage(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (msg.includes("API_KEY") || msg.includes("API key") || msg.includes("not valid") || msg.includes("403"))
+    return `GEMINI_API_KEY_ERROR: API Key Google Gemini tidak valid atau sudah expired. Periksa GEMINI_API_KEY di file .env backend.`;
+  if (msg.includes("429") || msg.includes("RATE_LIMIT") || msg.includes("quota") || msg.includes("Resource has been exhausted"))
+    return `GEMINI_RATE_LIMIT: Kuota Gemini API habis atau kena rate limit. Tunggu beberapa saat lalu coba lagi.`;
+  if (msg.includes("500") || msg.includes("INTERNAL"))
+    return `GEMINI_SERVER_ERROR: Server Gemini mengalami gangguan. Coba lagi nanti.`;
+  return `GEMINI_ERROR: ${msg}`;
+}
+
 export async function evaluateSemanticAspects(title: string, body: string): Promise<LlmSemanticResult> {
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-  const response = await ai.models.generateContent({
-    model: MODEL_NAME,
-    contents: `JUDUL:\n${title}\n\nISI ARTIKEL:\n${body}`,
-    config: {
-      systemInstruction: SYSTEM_INSTRUCTION,
-      responseMimeType: "application/json",
-      responseSchema: SEMANTIC_SCHEMA,
-    },
-  });
+  let response;
+  try {
+    response = await ai.models.generateContent({
+      model: MODEL_NAME,
+      contents: `JUDUL:\n${title}\n\nISI ARTIKEL:\n${body}`,
+      config: {
+        systemInstruction: SYSTEM_INSTRUCTION,
+        responseMimeType: "application/json",
+        responseSchema: SEMANTIC_SCHEMA,
+      },
+    });
+  } catch (err) {
+    throw new Error(geminiErrorMessage(err));
+  }
 
   if (!response.text) throw new Error("Gemini tidak mengembalikan output.");
-  const parsed = JSON.parse(response.text);
+
+  let parsed: { scores: any; issues: any[]; revised_text: string };
+  try {
+    parsed = JSON.parse(response.text);
+  } catch {
+    throw new Error("Gemini mengembalikan format JSON yang tidak valid. Coba lagi.");
+  }
 
   return {
     scores: parsed.scores,
     issues: parsed.issues.map((i: any) => ({ ...i, source: "llm_semantic" as const })),
-    revised_text: parsed.revised_text, // <--- Tangkap datanya dari API
+    revised_text: parsed.revised_text,
   };
 }
