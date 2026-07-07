@@ -42,5 +42,7 @@ export interface ReviewResult {
   issues: ReviewIssue[];
   facts_to_verify: FactCheckFlag[];
   revised_text: string;
+  extracted_title?: string;
+  extracted_body?: string;
   from_cache?: boolean;
 }

@@ -9,7 +9,7 @@ export function combineResults(
 ): ReviewResult {
   // lead_paragraph, h3_structure, title_consistency = gabungan cek rule (pasti) + cek LLM (semantik)
   // fact_density = murni rule-based, spelling_puebi & journalistic_ethics = murni LLM
-  const finalScores: Record<string, number> = {
+  const rawScores: Record<string, number> = {
     lead_paragraph: average(ruleResult.scores.lead_paragraph, llmResult.scores.lead_5w1h),
     fact_density: ruleResult.scores.fact_density,
     h3_structure: average(ruleResult.scores.h3_structure, llmResult.scores.h3_relevance),
@@ -17,6 +17,8 @@ export function combineResults(
     spelling_puebi: llmResult.scores.spelling_puebi,
     journalistic_ethics: llmResult.scores.journalistic_ethics,
   };
+  const finalScores: Record<string, number> = {};
+  for (const [k, v] of Object.entries(rawScores)) finalScores[k] = round2(v);
 
   const overallScore = Object.entries(finalScores).reduce((sum, [aspect, score]) => {
     const weight = config.aspect_weights[aspect] ?? 0;
@@ -43,5 +45,9 @@ export function combineResults(
 }
 
 function average(a: number, b: number): number {
-  return Math.round((a + b) / 2);
+  return (a + b) / 2;
+}
+
+function round2(n: number): number {
+  return Number(n.toFixed(2));
 }

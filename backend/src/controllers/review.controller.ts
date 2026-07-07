@@ -39,10 +39,13 @@ export async function reviewArticleController(
     const llmResult = await evaluateSemanticAspects(title, body);
     const result = combineResults(config, ruleResult, llmResult);
 
-    await saveCachedReview(contentHash, result);
-    return reply.status(200).send({ ...result, from_cache: false });
+    const responseData = { ...result, extracted_title: title, extracted_body: body, from_cache: false };
+    await saveCachedReview(contentHash, responseData);
+    return reply.status(200).send(responseData);
   } catch (err) {
     req.log.error(err);
-    return reply.status(500).send({ error: "Gagal mengevaluasi artikel" });
+    const message = err instanceof Error ? err.message : "Gagal mengevaluasi artikel";
+    const isGeminiError = message.startsWith("GEMINI_");
+    return reply.status(isGeminiError ? 503 : 500).send({ error: message });
   }
 }
